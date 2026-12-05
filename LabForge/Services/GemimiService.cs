@@ -1,5 +1,8 @@
 ﻿using Google.GenAI;
 using Google.GenAI.Types;
+using LabForge.Models;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace LabForge.Services
 {
@@ -34,5 +37,59 @@ namespace LabForge.Services
 
             return response.Text ?? string.Empty;
         }
+
+        public async Task<MethodologyAnalysis> AnalyzeMethodologyAsync(string methodologyText)
+        {
+            if (string.IsNullOrWhiteSpace(methodologyText))
+                throw new ArgumentException("Methodology text must not be empty.");
+
+            string prompt = $$"""
+        Проанализируй следующую методичку лабораторной работы.
+
+        Извлеки информацию и верни результат строго в формате JSON.
+
+        Структура JSON:
+        {
+            "Title": "Название лабораторной работы",
+            "Topic": "Тема работы",
+            "Goal": "Цель работы",
+            "Requirements": ["Требование 1", "Требование 2"],
+            "Tasks": ["Задание 1", "Задание 2"],
+            "ReportRequirements": ["Требование к отчёту 1"]
+        }
+
+        Правила:
+        - Не придумывай отсутствующую информацию.
+        - Если информация отсутствует, используй пустую строку или пустой массив.
+        - Сохраняй технические требования и формулировки.
+        - Не добавляй Markdown и пояснения за пределами JSON.
+
+        Текст методички:
+        {{methodologyText}}
+        """;
+
+            var response = await _client.Models.GenerateContentAsync(
+                model: _model,
+                contents: prompt,
+                config: new GenerateContentConfig
+                {
+                    MaxOutputTokens = 4096,
+                    ResponseMimeType = "application/json"
+                });
+
+            string json = response.Text ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidOperationException("Gemini returned an empty response.");
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            return JsonSerializer.Deserialize<MethodologyAnalysis>(json, options)
+                ?? throw new InvalidOperationException("Failed to deserialize Gemini response.");
+        }
+
     }
 }
