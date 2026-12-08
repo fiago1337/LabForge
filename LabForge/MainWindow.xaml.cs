@@ -42,8 +42,13 @@ namespace LabForge
 
             try
             {
-                string result = await GetGeminiService().GenerateTextAsync(_documentText);
-                DocumentText.Text = result;
+                var analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
+                DocumentText.Text = $"НАЗВАНИЕ:\n{analysis.Title}\n\n" +
+                                    $"ТЕМА:\n{analysis.Topic}\n\n" +
+                                    $"ЦЕЛЬ:\n{analysis.Goal}\n\n" +
+                                    $"ТРЕБОВАНИЯ:\n{string.Join("\n", analysis.Requirements)}\n\n" +
+                                    $"ЗАДАНИЯ:\n{string.Join("\n", analysis.Tasks)}\n\n" +
+                                    $"ТРЕБОВАНИЯ К ОТЧЁТУ:\n{string.Join("\n", analysis.ReportRequirements)}";
                 StatusText.Text = "Анализ завершён.";
             }
             catch (Exception ex)

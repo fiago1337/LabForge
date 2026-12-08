@@ -8,12 +8,10 @@ namespace LabForge.Services
 {
     public class GeminiService
     {
-        private const string DefaultModel = "gemini-2.5-flash";
-
         private readonly Client _client;
         private readonly string _model;
 
-        public GeminiService(string apiKey, string model = DefaultModel)
+        public GeminiService(string apiKey, string model = ApiConfig.DefaultModel)
         {
             if (string.IsNullOrWhiteSpace(apiKey))
                 throw new ArgumentException("API key must not be empty.", nameof(apiKey));

@@ -4,7 +4,7 @@
 public sealed class ApiConfig
 {
     public const string SectionName = "Gemini";
-    public const string DefaultModel = "gemini-2.5-flash";
+    public const string DefaultModel = "gemini-3.5-flash-lite";
 
     public string ApiKey { get; init; } = string.Empty;
 

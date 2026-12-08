@@ -1,6 +1,6 @@
 {
   "Gemini": {
     "ApiKey": "ВСТАВЬ_СЮДА_API_КЛЮЧ",
-    "Model": "gemini-2.5-flash"
+    "Model": "gemini-3.5-flash-lite"
   }
 }
