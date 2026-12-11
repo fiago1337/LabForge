@@ -99,9 +99,44 @@
                       Grid.Column="2"
                       Padding="10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="AnalysisText"
-                               Text="Здесь появятся результаты анализа."
-                               TextWrapping="Wrap"/>
+                    <StackPanel>
+                        <TextBlock Text="Название:" FontWeight="Bold"/>
+                        <TextBox x:Name="TitleInput" Margin="0,5,0,10"/>
+
+                        <TextBlock Text="Тема:" FontWeight="Bold"/>
+                        <TextBox x:Name="TopicInput" Margin="0,5,0,10"/>
+
+                        <TextBlock Text="Цель:" FontWeight="Bold"/>
+                        <TextBox x:Name="GoalInput"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             MinHeight="60"
+             Margin="0,5,0,10"/>
+
+                        <TextBlock Text="Требования:" FontWeight="Bold"/>
+                        <TextBox x:Name="RequirementsInput"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             MinHeight="100"
+             Margin="0,5,0,10"
+             VerticalScrollBarVisibility="Auto"/>
+
+                        <TextBlock Text="Задания:" FontWeight="Bold"/>
+                        <TextBox x:Name="TasksInput"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             MinHeight="100"
+             Margin="0,5,0,10"
+             VerticalScrollBarVisibility="Auto"/>
+
+                        <TextBlock Text="Требования к отчёту:" FontWeight="Bold"/>
+                        <TextBox x:Name="ReportRequirementsInput"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             MinHeight="100"
+             Margin="0,5,0,10"
+             VerticalScrollBarVisibility="Auto"/>
+                    </StackPanel>
                 </ScrollViewer>
             </GroupBox>
 

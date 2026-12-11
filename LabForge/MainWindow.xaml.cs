@@ -19,6 +19,7 @@ namespace LabForge
         private string _documentText = string.Empty;
         private MethodologyAnalysis? _analysis;
         private LabWorkPlan? _plan;
+        private bool _isAnalysisConfirmed;
 
 
         // Сервис создаётся один раз при первом использовании.
@@ -44,20 +45,34 @@ namespace LabForge
             var button = (Button)sender;
             button.IsEnabled = false; // защита от повторных нажатий во время запроса
             _analysis = null;
-            AnalysisText.Text = "Анализ выполняется...";
+            _plan = null;
+            _isAnalysisConfirmed = false;
+            
+            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
+
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
+
             StatusText.Text = "Анализ документа...";
 
             try
             {
                 MethodologyAnalysis analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
                 _analysis = analysis;
-                AnalysisText.Text = $"НАЗВАНИЕ:\n{analysis.Title}\n\n" +
-                                    $"ТЕМА:\n{analysis.Topic}\n\n" +
-                                    $"ЦЕЛЬ:\n{analysis.Goal}\n\n" +
-                                    $"ТРЕБОВАНИЯ:\n{string.Join("\n", analysis.Requirements)}\n\n" +
-                                    $"ЗАДАНИЯ:\n{string.Join("\n", analysis.Tasks)}\n\n" +
-                                    $"ТРЕБОВАНИЯ К ОТЧЁТУ:\n{string.Join("\n", analysis.ReportRequirements)}";
-                StatusText.Text = "Анализ завершён.";
+
+                TitleInput.Text = analysis.Title;
+                TopicInput.Text = analysis.Topic;
+                GoalInput.Text = analysis.Goal;
+
+                RequirementsInput.Text = string.Join(Environment.NewLine, analysis.Requirements);
+                TasksInput.Text = string.Join(Environment.NewLine, analysis.Tasks);
+                ReportRequirementsInput.Text = string.Join(Environment.NewLine, analysis.ReportRequirements);
+
+                StatusText.Text = "Анализ завершён. Проверьте результаты.";
             }
             catch (Exception ex)
             {
@@ -92,8 +107,14 @@ namespace LabForge
             string path = dialog.FileName;
             _analysis = null;
             _plan = null;
+            _isAnalysisConfirmed = false;
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
             PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
-            AnalysisText.Text = "Здесь появятся результаты анализа.";
             SelectedFileText.Text = "Выбран файл: " + Path.GetFileName(path);
             DocumentText.Text = "Загрузка текста...";
             StatusText.Text = "Чтение документа...";
@@ -158,6 +179,16 @@ namespace LabForge
 
             if (result == MessageBoxResult.Yes)
             {
+                analysis.Title = TitleInput.Text;
+                analysis.Topic = TopicInput.Text;
+                analysis.Goal = GoalInput.Text;
+
+                analysis.Requirements = SplitLines(RequirementsInput.Text);
+                analysis.Tasks = SplitLines(TasksInput.Text);
+                analysis.ReportRequirements = SplitLines(ReportRequirementsInput.Text);
+
+                _isAnalysisConfirmed = true;
+
                 StatusText.Text = "Результат анализа подтверждён.";
             }
         }
@@ -196,10 +227,18 @@ namespace LabForge
             _documentText = string.Empty;
             _analysis = null;
             _plan = null;
-            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
+            _isAnalysisConfirmed = false;
+
             SelectedFileText.Text = NoFileText;
             DocumentText.Text = PlaceholderText;
-            AnalysisText.Text = "Здесь появятся результаты анализа.";
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
+
+            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
             StatusText.Text = IdleStatus;
         }
 
@@ -212,7 +251,7 @@ namespace LabForge
         {
             MethodologyAnalysis? analysis = _analysis;
 
-            if (analysis is null)
+            if (analysis is null || !_isAnalysisConfirmed)
             {
                 ShowMessage("Сначала выполните и подтвердите анализ методички.", "Нет анализа", MessageBoxImage.Warning);
                 return;
@@ -229,8 +268,9 @@ namespace LabForge
                 LabWorkPlan plan = await GetGeminiService().GenerateLabWorkPlanAsync(analysis);
                 _plan = plan;
                 PlanText.Text = $"НАЗВАНИЕ ПЛАНА:\n{plan.Title}\n\n" +
-                        string.Join("\n\n",
-                            plan.Steps.Select((step, index) => $"{index + 1}. {step}"));
+                    string.Join(
+                        "\n\n",
+                        plan.Steps.Select((step, index) => $"{index + 1}. {step}"));
                 StatusText.Text = "План успешно создан.";
             }
             catch (Exception ex)
@@ -264,6 +304,10 @@ namespace LabForge
             {
                 StatusText.Text = "План лабораторной работы подтверждён.";
             }
+        }
+        private static List<string> SplitLines(string value)
+        {
+            return value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         }
     }
 }
