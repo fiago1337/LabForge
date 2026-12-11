@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using LabForge.Services;
 using Microsoft.Win32;
+using LabForge.Models;
 
 namespace LabForge
 {
@@ -15,6 +17,9 @@ namespace LabForge
         private const string IdleStatus = "Ожидание выбора методички";
 
         private string _documentText = string.Empty;
+        private MethodologyAnalysis? _analysis;
+        private LabWorkPlan? _plan;
+
 
         // Сервис создаётся один раз при первом использовании.
         private GeminiService? _geminiService;
@@ -38,12 +43,15 @@ namespace LabForge
 
             var button = (Button)sender;
             button.IsEnabled = false; // защита от повторных нажатий во время запроса
+            _analysis = null;
+            AnalysisText.Text = "Анализ выполняется...";
             StatusText.Text = "Анализ документа...";
 
             try
             {
-                var analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
-                DocumentText.Text = $"НАЗВАНИЕ:\n{analysis.Title}\n\n" +
+                MethodologyAnalysis analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
+                _analysis = analysis;
+                AnalysisText.Text = $"НАЗВАНИЕ:\n{analysis.Title}\n\n" +
                                     $"ТЕМА:\n{analysis.Topic}\n\n" +
                                     $"ЦЕЛЬ:\n{analysis.Goal}\n\n" +
                                     $"ТРЕБОВАНИЯ:\n{string.Join("\n", analysis.Requirements)}\n\n" +
@@ -82,6 +90,10 @@ namespace LabForge
             button.IsEnabled = false;
 
             string path = dialog.FileName;
+            _analysis = null;
+            _plan = null;
+            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
+            AnalysisText.Text = "Здесь появятся результаты анализа.";
             SelectedFileText.Text = "Выбран файл: " + Path.GetFileName(path);
             DocumentText.Text = "Загрузка текста...";
             StatusText.Text = "Чтение документа...";
@@ -125,6 +137,31 @@ namespace LabForge
             ResetUi();
         }
 
+        private void ConfirmAnalysisButton_Click(object sender, RoutedEventArgs e)
+        {
+            MethodologyAnalysis? analysis = _analysis;
+            if (analysis is null)
+            {
+                ShowMessage(
+                    "Сначала выполните анализ методички.",
+                    "Нет результатов",
+                    MessageBoxImage.Warning);
+                return;
+            }
+
+            MessageBoxResult result = MessageBox.Show(
+                this,
+                $"Подтвердить результат анализа «{analysis.Title}»?",
+                "Подтверждение анализа",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Результат анализа подтверждён.";
+            }
+        }
+
         private static string ReadDocument(string path)
         {
             string extension = Path.GetExtension(path);
@@ -157,14 +194,76 @@ namespace LabForge
         private void ResetUi()
         {
             _documentText = string.Empty;
+            _analysis = null;
+            _plan = null;
+            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
             SelectedFileText.Text = NoFileText;
             DocumentText.Text = PlaceholderText;
+            AnalysisText.Text = "Здесь появятся результаты анализа.";
             StatusText.Text = IdleStatus;
         }
 
         private void ShowMessage(string message, string title, MessageBoxImage icon)
         {
             MessageBox.Show(this, message, title, MessageBoxButton.OK, icon);
+        }
+
+        private async void GeneratePlanButton_Click(object sender, RoutedEventArgs e)
+        {
+            MethodologyAnalysis? analysis = _analysis;
+
+            if (analysis is null)
+            {
+                ShowMessage("Сначала выполните и подтвердите анализ методички.", "Нет анализа", MessageBoxImage.Warning);
+                return;
+            }
+            var button = (Button)sender;
+            button.IsEnabled = false;
+
+            _plan = null;
+            PlanText.Text = "Генерация плана...";
+            StatusText.Text = "Создание плана лабораторной работы...";
+
+            try
+            {
+                LabWorkPlan plan = await GetGeminiService().GenerateLabWorkPlanAsync(analysis);
+                _plan = plan;
+                PlanText.Text = $"НАЗВАНИЕ ПЛАНА:\n{plan.Title}\n\n" +
+                        string.Join("\n\n",
+                            plan.Steps.Select((step, index) => $"{index + 1}. {step}"));
+                StatusText.Text = "План успешно создан.";
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Не удалось создать план:\n" + ex.Message, "Ошибка генерации", MessageBoxImage.Error);
+                StatusText.Text = "Ошибка генерации плана.";
+            }
+            finally
+            {
+                button.IsEnabled = true;
+            }
+        }
+
+        private void ConfirmPlanButton_Click(object sender, RoutedEventArgs e)
+        {
+            LabWorkPlan? plan = _plan;
+
+            if (plan is null)
+            {
+                ShowMessage(" Сначала сгенерируйте план лабораторной работы.", "Нет плана", MessageBoxImage.Warning);
+                return;
+            }
+            MessageBoxResult result = MessageBox.Show(
+                this,
+                $"Подтвердить план «{plan.Title}»?",
+                "Подтверждение плана",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            
+            if(result == MessageBoxResult.Yes)
+            {
+                StatusText.Text = "План лабораторной работы подтверждён.";
+            }
         }
     }
 }

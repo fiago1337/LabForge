@@ -1,54 +1,120 @@
 ﻿<Window x:Class="LabForge.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:LabForge"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="LabForge"
+        Height="800"
+        Width="1200"
+        MinHeight="650"
+        MinWidth="900">
 
-        <StackPanel Margin="25">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
             <TextBlock Text="LabForge"
-               FontSize="30"
-               FontWeight="Bold"
-               Margin="0,0,0,10"/>
+                       FontSize="30"
+                       FontWeight="Bold"/>
 
             <TextBlock Text="Создание отчётов по лабораторным работам"
-               FontSize="16"
-               TextWrapping="Wrap"/>
-
-            <Button Content="Выбрать методичку"
-                    Height="40"
-                    Margin="0,25,0,0"
-                    Click="SelectFileButton_Click"/>
-            <Button Content="Очистить"
-                    Height="35"
-                    Margin="0,10,0,0"
-                    Click="ClearButton_Click"/>
-            <Button Content="Анализировать методичку"
-                    Height="40"
-                    Margin="0,10,0,0"
-                    Click="AnalyzeButton_Click"/>
-            <TextBlock x:Name="SelectedFileText"
-                       Text="Методичка не выбрана"
-                       Margin="0,15,0,0"
-                       TextWrapping="Wrap"/>
-            <TextBlock x:Name="StatusText"
-                       Text="Ожидание выбора методички"
-                       Margin="0,5,0,0"
-                       TextWrapping="Wrap"/>
-            <TextBlock Text="Текст методички:"
-                       FontSize="18"
-                       FontWeight="Bold"
-                       Margin="0,20,0,5"/>
-            <ScrollViewer Height="180"
-                          VerticalScrollBarVisibility="Auto">
-                <TextBlock x:Name="DocumentText"
-                           Text="Здесь появится содержимое документа."
-                           TextWrapping="Wrap"/>
-            </ScrollViewer>
+                       FontSize="16"/>
         </StackPanel>
 
+        <!-- Управление -->
+        <StackPanel Grid.Row="1">
+            <WrapPanel>
+                <Button Content="Выбрать методичку"
+                        Width="170"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="SelectFileButton_Click"/>
+
+                <Button Content="Анализировать"
+                        Width="150"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="AnalyzeButton_Click"/>
+
+                <Button Content="Подтвердить анализ"
+                        Width="170"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="ConfirmAnalysisButton_Click"/>
+
+                <Button Content="Сгенерировать план"
+                        Width="170"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="GeneratePlanButton_Click"/>
+
+                <Button Content="Подтвердить план"
+                        Width="150"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="ConfirmPlanButton_Click"/>
+
+                <Button Content="Очистить"
+                        Width="100"
+                        Height="40"
+                        Margin="0,0,10,10"
+                        Click="ClearButton_Click"/>
+            </WrapPanel>
+
+            <TextBlock x:Name="SelectedFileText"
+                       Text="Методичка не выбрана"
+                       Margin="0,5,0,0"/>
+
+            <TextBlock x:Name="StatusText"
+                       Text="Ожидание выбора методички"
+                       Margin="0,5,0,0"/>
+        </StackPanel>
+
+        <!-- Основная область -->
+        <Grid Grid.Row="2" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Методичка -->
+            <GroupBox Header="Текст методички"
+                      Grid.Column="0"
+                      Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="DocumentText"
+                               Text="Здесь появится содержимое документа."
+                               TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </GroupBox>
+
+            <!-- Анализ -->
+            <GroupBox Header="Результат анализа"
+                      Grid.Column="2"
+                      Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="AnalysisText"
+                               Text="Здесь появятся результаты анализа."
+                               TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </GroupBox>
+
+            <!-- План -->
+            <GroupBox Header="План лабораторной работы"
+                      Grid.Column="4"
+                      Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="PlanText"
+                               Text="Здесь появится план выполнения лабораторной работы."
+                               TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </GroupBox>
+        </Grid>
     </Grid>
 </Window>

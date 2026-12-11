@@ -3,6 +3,7 @@ using Google.GenAI.Types;
 using LabForge.Models;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Collections.Generic;
 
 namespace LabForge.Services
 {
@@ -88,6 +89,53 @@ namespace LabForge.Services
             return JsonSerializer.Deserialize<MethodologyAnalysis>(json, options)
                 ?? throw new InvalidOperationException("Failed to deserialize Gemini response.");
         }
+        public async Task<LabWorkPlan> GenerateLabWorkPlanAsync(MethodologyAnalysis analysis)
+        {
+            ArgumentNullException.ThrowIfNull(analysis);
+            string analysisJson = JsonSerializer.Serialize(analysis);
+            string prompt = $$"""
+        На основе анализа методички составь подробный пошаговый план
+        выполнения лабораторной работы.
 
+        Верни результат строго в формате JSON:
+
+        {
+            "Title": "Название плана",
+            "Steps": [
+                "Шаг 1",
+                "Шаг 2",
+                "Шаг 3"
+            ]
+        }
+
+        Правила:
+        - Соблюдай порядок заданий из методички.
+        - Учитывай технические требования.
+        - Не добавляй задания, отсутствующие в методичке.
+        - Каждый шаг должен содержать конкретное действие.
+        - Не пропускай важные этапы.
+        - Не добавляй Markdown и пояснения за пределами JSON.
+
+        Данные анализа:
+        {{analysisJson}}
+        """;
+
+            var response = await _client.Models.GenerateContentAsync(model: _model, contents: prompt, config: new GenerateContentConfig
+            {
+                MaxOutputTokens = 4096,
+                ResponseMimeType = "application/json"
+            });
+            string json = response.Text ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidOperationException("Gemini returned an empty plan.");
+
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+            return JsonSerializer.Deserialize<LabWorkPlan>(json, options)
+                ?? throw new InvalidOperationException("Failed to deserialize Gemini plan.");
+        }
     }
 }
