@@ -20,6 +20,7 @@ namespace LabForge
         private MethodologyAnalysis? _analysis;
         private LabWorkPlan? _plan;
         private bool _isAnalysisConfirmed;
+        private bool _isPlanConfirmed;
 
 
         // Сервис создаётся один раз при первом использовании.
@@ -41,51 +42,7 @@ namespace LabForge
                     MessageBoxImage.Warning);
                 return;
             }
-
-            var button = (Button)sender;
-            button.IsEnabled = false; // защита от повторных нажатий во время запроса
-            _analysis = null;
-            _plan = null;
-            _isAnalysisConfirmed = false;
-            
-            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
-
-            TitleInput.Clear();
-            TopicInput.Clear();
-            GoalInput.Clear();
-            RequirementsInput.Clear();
-            TasksInput.Clear();
-            ReportRequirementsInput.Clear();
-
-            StatusText.Text = "Анализ документа...";
-
-            try
-            {
-                MethodologyAnalysis analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
-                _analysis = analysis;
-
-                TitleInput.Text = analysis.Title;
-                TopicInput.Text = analysis.Topic;
-                GoalInput.Text = analysis.Goal;
-
-                RequirementsInput.Text = string.Join(Environment.NewLine, analysis.Requirements);
-                TasksInput.Text = string.Join(Environment.NewLine, analysis.Tasks);
-                ReportRequirementsInput.Text = string.Join(Environment.NewLine, analysis.ReportRequirements);
-
-                StatusText.Text = "Анализ завершён. Проверьте результаты.";
-            }
-            catch (Exception ex)
-            {
-                ShowMessage(
-                    "Произошла ошибка при анализе документа:\n" + ex.Message,
-                    "Ошибка",
-                    MessageBoxImage.Error);
-                StatusText.Text = "Ошибка при анализе документа.";
-            }
-            finally
-            {
-                button.IsEnabled = true;
-            }
+            await RunBusyAsync(AnalyzeDocumentAsync);
         }
 
         private async void SelectFileButton_Click(object sender, RoutedEventArgs e)
@@ -97,60 +54,9 @@ namespace LabForge
             };
 
             if (dialog.ShowDialog() != true)
-            {
                 return;
-            }
 
-            var button = (Button)sender;
-            button.IsEnabled = false;
-
-            string path = dialog.FileName;
-            _analysis = null;
-            _plan = null;
-            _isAnalysisConfirmed = false;
-            TitleInput.Clear();
-            TopicInput.Clear();
-            GoalInput.Clear();
-            RequirementsInput.Clear();
-            TasksInput.Clear();
-            ReportRequirementsInput.Clear();
-            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
-            SelectedFileText.Text = "Выбран файл: " + Path.GetFileName(path);
-            DocumentText.Text = "Загрузка текста...";
-            StatusText.Text = "Чтение документа...";
-
-            try
-            {
-                // Чтение файла — в фоновом потоке, чтобы окно не зависало на больших документах.
-                string text = await Task.Run(() => ReadDocument(path));
-
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    _documentText = string.Empty;
-                    DocumentText.Text = "В документе не найдено текста.";
-                    StatusText.Text = "Текст не найден.";
-                }
-                else
-                {
-                    _documentText = text;
-                    DocumentText.Text = text;
-                    StatusText.Text = "Документ успешно прочитан.";
-                }
-            }
-            catch (Exception ex)
-            {
-                _documentText = string.Empty;
-                DocumentText.Text = PlaceholderText;
-                ShowMessage(
-                    "Не удалось прочитать документ:\n" + ex.Message,
-                    "Ошибка",
-                    MessageBoxImage.Error);
-                StatusText.Text = "Ошибка при чтении документа.";
-            }
-            finally
-            {
-                button.IsEnabled = true;
-            }
+            await RunBusyAsync(() => LoadDocumentAsync(dialog.FileName));
         }
 
         private void ClearButton_Click(object sender, RoutedEventArgs e)
@@ -172,7 +78,7 @@ namespace LabForge
 
             MessageBoxResult result = MessageBox.Show(
                 this,
-                $"Подтвердить результат анализа «{analysis.Title}»?",
+                $"Подтвердить результат анализа «{TitleInput.Text}»?",
                 "Подтверждение анализа",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -188,6 +94,7 @@ namespace LabForge
                 analysis.ReportRequirements = SplitLines(ReportRequirementsInput.Text);
 
                 _isAnalysisConfirmed = true;
+
 
                 StatusText.Text = "Результат анализа подтверждён.";
             }
@@ -228,6 +135,7 @@ namespace LabForge
             _analysis = null;
             _plan = null;
             _isAnalysisConfirmed = false;
+            _isPlanConfirmed = false;
 
             SelectedFileText.Text = NoFileText;
             DocumentText.Text = PlaceholderText;
@@ -237,8 +145,10 @@ namespace LabForge
             RequirementsInput.Clear();
             TasksInput.Clear();
             ReportRequirementsInput.Clear();
+            PlanTitleInput.Clear();
+            PlanStepsInput.Clear();
 
-            PlanText.Text = "Здесь появится план выполнения лабораторной работы.";
+
             StatusText.Text = IdleStatus;
         }
 
@@ -256,32 +166,7 @@ namespace LabForge
                 ShowMessage("Сначала выполните и подтвердите анализ методички.", "Нет анализа", MessageBoxImage.Warning);
                 return;
             }
-            var button = (Button)sender;
-            button.IsEnabled = false;
-
-            _plan = null;
-            PlanText.Text = "Генерация плана...";
-            StatusText.Text = "Создание плана лабораторной работы...";
-
-            try
-            {
-                LabWorkPlan plan = await GetGeminiService().GenerateLabWorkPlanAsync(analysis);
-                _plan = plan;
-                PlanText.Text = $"НАЗВАНИЕ ПЛАНА:\n{plan.Title}\n\n" +
-                    string.Join(
-                        "\n\n",
-                        plan.Steps.Select((step, index) => $"{index + 1}. {step}"));
-                StatusText.Text = "План успешно создан.";
-            }
-            catch (Exception ex)
-            {
-                ShowMessage("Не удалось создать план:\n" + ex.Message, "Ошибка генерации", MessageBoxImage.Error);
-                StatusText.Text = "Ошибка генерации плана.";
-            }
-            finally
-            {
-                button.IsEnabled = true;
-            }
+            await RunBusyAsync(GeneratePlanAsync);
         }
 
         private void ConfirmPlanButton_Click(object sender, RoutedEventArgs e)
@@ -293,21 +178,169 @@ namespace LabForge
                 ShowMessage(" Сначала сгенерируйте план лабораторной работы.", "Нет плана", MessageBoxImage.Warning);
                 return;
             }
+            if (!_isAnalysisConfirmed)
+            {
+                ShowMessage("Сначала подтвердите анализ методички.", "Нет подтверждённого анализа", MessageBoxImage.Warning);
+                return;
+            }
             MessageBoxResult result = MessageBox.Show(
                 this,
-                $"Подтвердить план «{plan.Title}»?",
+                $"Подтвердить план «{PlanTitleInput.Text}»?",
                 "Подтверждение плана",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
-            
-            if(result == MessageBoxResult.Yes)
+
+            if (result == MessageBoxResult.Yes)
             {
+                plan.Title = PlanTitleInput.Text;
+                plan.Steps = SplitLines(PlanStepsInput.Text);
+
+                _isPlanConfirmed = true;
                 StatusText.Text = "План лабораторной работы подтверждён.";
             }
         }
         private static List<string> SplitLines(string value)
         {
             return value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        }
+
+        private async Task RunBusyAsync(Func<Task> action)
+        {
+            RootGrid.IsEnabled = false;
+
+            try
+            {
+                await action();
+            }
+            finally
+            {
+                RootGrid.IsEnabled = true;
+            }
+        }
+
+        private async Task AnalyzeDocumentAsync()
+        {
+            _analysis = null;
+            _plan = null;
+            _isAnalysisConfirmed = false;
+            _isPlanConfirmed = false;
+
+            PlanTitleInput.Clear();
+            PlanStepsInput.Clear();
+
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
+
+            StatusText.Text = "Анализ документа...";
+
+            try
+            {
+                MethodologyAnalysis analysis = await GetGeminiService().AnalyzeMethodologyAsync(_documentText);
+
+                _analysis = analysis;
+
+                TitleInput.Text = analysis.Title;
+                TopicInput.Text = analysis.Topic;
+                GoalInput.Text = analysis.Goal;
+
+                RequirementsInput.Text = string.Join(Environment.NewLine, analysis.Requirements);
+                TasksInput.Text = string.Join(Environment.NewLine, analysis.Tasks);
+                ReportRequirementsInput.Text = string.Join(Environment.NewLine, analysis.ReportRequirements);
+
+                StatusText.Text = "Анализ завершён. Проверьте результаты.";
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Произошла ошибка при анализе документа:\n" + ex.Message, "Ошибка", MessageBoxImage.Error);
+                StatusText.Text = "Ошибка при анализе документа.";
+            }
+        }
+
+        private async Task LoadDocumentAsync(string path)
+        {
+            _analysis = null;
+            _plan = null;
+            _isAnalysisConfirmed = false;
+            _isPlanConfirmed = false;
+            _documentText = string.Empty;
+
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
+            PlanTitleInput.Clear();
+            PlanStepsInput.Clear();
+
+            SelectedFileText.Text = "Выбран файл: " + Path.GetFileName(path);
+            DocumentText.Text = "Загрузка текста...";
+            StatusText.Text = "Чтение документа...";
+
+            try
+            {
+                string text = await Task.Run(() => ReadDocument(path));
+
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    DocumentText.Text = "В документе не найдено текста.";
+                    StatusText.Text = "Текст не найден.";
+                    return;
+                }
+                _documentText = text;
+                DocumentText.Text = text;
+                StatusText.Text = "Документ успешно прочитан.";
+            }
+            catch (Exception ex)
+            {
+                DocumentText.Text = PlaceholderText;
+
+                ShowMessage(
+                    "Не удалось прочитать документ:\n" + ex.Message,
+                    "Ошибка",
+                    MessageBoxImage.Error);
+
+                StatusText.Text = "Ошибка при чтении документа.";
+            }
+        }
+
+        private async Task GeneratePlanAsync()
+        {
+            _plan = null;
+            _isPlanConfirmed = false;
+
+            PlanTitleInput.Clear();
+            PlanStepsInput.Clear();
+
+            StatusText.Text = "Создание плана лабораторной работы...";
+
+            try
+            {
+                LabWorkPlan plan =
+                    await GetGeminiService().GenerateLabWorkPlanAsync(_analysis!);
+
+                _plan = plan;
+
+                PlanTitleInput.Text = plan.Title;
+                PlanStepsInput.Text = string.Join(
+                    Environment.NewLine,
+                    plan.Steps);
+
+                StatusText.Text = "План успешно создан. Проверьте его.";
+            }
+            catch (Exception ex)
+            {
+                ShowMessage(
+                    "Не удалось создать план:\n" + ex.Message,
+                    "Ошибка генерации",
+                    MessageBoxImage.Error);
+
+                StatusText.Text = "Ошибка генерации плана.";
+            }
         }
     }
 }

@@ -7,7 +7,7 @@
         MinHeight="650"
         MinWidth="900">
 
-    <Grid Margin="20">
+    <Grid x:Name="RootGrid" Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -145,9 +145,26 @@
                       Grid.Column="4"
                       Padding="10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="PlanText"
-                               Text="Здесь появится план выполнения лабораторной работы."
-                               TextWrapping="Wrap"/>
+                    <StackPanel Margin="10">
+                        <TextBlock Text="Название плана:"
+               FontWeight="Bold"
+               Margin="0,0,0,5"/>
+
+                        <TextBox x:Name="PlanTitleInput"
+             Margin="0,0,0,15"
+             Padding="8"/>
+
+                        <TextBlock Text="Шаги выполнения:"
+               FontWeight="Bold"
+               Margin="0,0,0,5"/>
+
+                        <TextBox x:Name="PlanStepsInput"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             VerticalScrollBarVisibility="Auto"
+             MinHeight="300"
+             Padding="8"/>
+                    </StackPanel>
                 </ScrollViewer>
             </GroupBox>
         </Grid>
