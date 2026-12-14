@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.IO;
 using System.Threading.Tasks;
@@ -93,6 +94,7 @@ namespace LabForge
                 analysis.Tasks = SplitLines(TasksInput.Text);
                 analysis.ReportRequirements = SplitLines(ReportRequirementsInput.Text);
 
+                ResetPlan();
                 _isAnalysisConfirmed = true;
 
 
@@ -341,6 +343,26 @@ namespace LabForge
 
                 StatusText.Text = "Ошибка генерации плана.";
             }
+        }
+
+        private void AnalysisInput_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            _isAnalysisConfirmed = false;
+            ResetPlan();
+        }
+
+        private void PlanInput_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            _isPlanConfirmed = false;
+        }
+
+        private void ResetPlan()
+        {
+            _plan = null;
+            _isPlanConfirmed = false;
+
+            PlanTitleInput.Clear();
+            PlanStepsInput.Clear();
         }
     }
 }
