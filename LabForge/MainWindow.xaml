@@ -69,7 +69,7 @@
                         Width="180"
                         Height="40"
                         Margin="0,0,10,10"
-                        Click="GeneratePlanButton_Click"/>
+                        Click="GenerateReportButton_Click"/>
             </WrapPanel>
 
             <TextBlock x:Name="SelectedFileText"
