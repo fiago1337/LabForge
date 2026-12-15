@@ -134,23 +134,11 @@ namespace LabForge
         private void ResetUi()
         {
             _documentText = string.Empty;
-            _analysis = null;
-            _plan = null;
-            _isAnalysisConfirmed = false;
-            _isPlanConfirmed = false;
+
+            ResetAnalysis();
 
             SelectedFileText.Text = NoFileText;
             DocumentText.Text = PlaceholderText;
-            TitleInput.Clear();
-            TopicInput.Clear();
-            GoalInput.Clear();
-            RequirementsInput.Clear();
-            TasksInput.Clear();
-            ReportRequirementsInput.Clear();
-            PlanTitleInput.Clear();
-            PlanStepsInput.Clear();
-
-
             StatusText.Text = IdleStatus;
         }
 
@@ -201,6 +189,20 @@ namespace LabForge
                 StatusText.Text = "План лабораторной работы подтверждён.";
             }
         }
+        private bool CanGenerateReport()
+        {
+            if (_analysis is null || !_isAnalysisConfirmed)
+            {
+                ShowMessage("Сначала выполните и подтвердите анализ методички.", "Анализ не подтверждён", MessageBoxImage.Warning);
+                return false;
+            }
+            if (_plan is null || !_isPlanConfirmed)
+            {
+                ShowMessage("Сначала сгенерируйте и подтвердите план лабораторной работы.", "План не подтверждён", MessageBoxImage.Warning);
+                return false;
+            }
+            return true;
+        }
         private static List<string> SplitLines(string value)
         {
             return value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
@@ -222,20 +224,7 @@ namespace LabForge
 
         private async Task AnalyzeDocumentAsync()
         {
-            _analysis = null;
-            _plan = null;
-            _isAnalysisConfirmed = false;
-            _isPlanConfirmed = false;
-
-            PlanTitleInput.Clear();
-            PlanStepsInput.Clear();
-
-            TitleInput.Clear();
-            TopicInput.Clear();
-            GoalInput.Clear();
-            RequirementsInput.Clear();
-            TasksInput.Clear();
-            ReportRequirementsInput.Clear();
+            ResetAnalysis();
 
             StatusText.Text = "Анализ документа...";
 
@@ -264,20 +253,8 @@ namespace LabForge
 
         private async Task LoadDocumentAsync(string path)
         {
-            _analysis = null;
-            _plan = null;
-            _isAnalysisConfirmed = false;
-            _isPlanConfirmed = false;
             _documentText = string.Empty;
-
-            TitleInput.Clear();
-            TopicInput.Clear();
-            GoalInput.Clear();
-            RequirementsInput.Clear();
-            TasksInput.Clear();
-            ReportRequirementsInput.Clear();
-            PlanTitleInput.Clear();
-            PlanStepsInput.Clear();
+            ResetAnalysis();
 
             SelectedFileText.Text = "Выбран файл: " + Path.GetFileName(path);
             DocumentText.Text = "Загрузка текста...";
@@ -312,12 +289,6 @@ namespace LabForge
 
         private async Task GeneratePlanAsync()
         {
-            _plan = null;
-            _isPlanConfirmed = false;
-
-            PlanTitleInput.Clear();
-            PlanStepsInput.Clear();
-
             StatusText.Text = "Создание плана лабораторной работы...";
 
             try
@@ -326,6 +297,7 @@ namespace LabForge
                     await GetGeminiService().GenerateLabWorkPlanAsync(_analysis!);
 
                 _plan = plan;
+                _isPlanConfirmed = false;
 
                 PlanTitleInput.Text = plan.Title;
                 PlanStepsInput.Text = string.Join(
@@ -343,6 +315,46 @@ namespace LabForge
 
                 StatusText.Text = "Ошибка генерации плана.";
             }
+        }
+        private Task GenerateReportAsync(string filePath)
+        {
+            try
+            {
+                ReportGenerator generator = new();
+
+                generator.Generate(filePath, _analysis!, _plan!);
+
+                StatusText.Text = "Отчёт успешно создан";
+                ShowMessage("DOCX-отчёт успешно сохранён.", "Готово", MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = "Ошибка создания отчёта.";
+                ShowMessage("Не удалось создать отчёт:\n" + ex.Message,
+                    "Ошибка",
+                    MessageBoxImage.Error);
+            }
+
+            return Task.CompletedTask;
+        }
+        private async void GenerateReportButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!CanGenerateReport())
+                return;
+
+            SaveFileDialog dialog = new()
+            {
+                Title = "Сохранить отчёт",
+                Filter = "Документ Word (*.docx)|*.docx",
+                DefaultExt = ".docx",
+                AddExtension = true,
+                FileName = "Лабораторная работа.docx"
+            };
+
+            if (dialog.ShowDialog() != true)
+                return;
+
+            await RunBusyAsync(() => GenerateReportAsync(dialog.FileName));
         }
 
         private void AnalysisInput_TextChanged(object sender, TextChangedEventArgs e)
@@ -363,6 +375,21 @@ namespace LabForge
 
             PlanTitleInput.Clear();
             PlanStepsInput.Clear();
+        }
+
+        private void ResetAnalysis()
+        {
+            _analysis = null;
+            _isAnalysisConfirmed = false;
+
+            TitleInput.Clear();
+            TopicInput.Clear();
+            GoalInput.Clear();
+            RequirementsInput.Clear();
+            TasksInput.Clear();
+            ReportRequirementsInput.Clear();
+
+            ResetPlan();
         }
     }
 }
