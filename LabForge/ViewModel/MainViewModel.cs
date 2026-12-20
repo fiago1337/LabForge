@@ -17,14 +17,19 @@ public partial class MainViewModel : ObservableObject
     private readonly IFileDialogService _fileDialogService;
     private readonly IMessageService _messageService;
 
-    private GeminiService? _geminiService;
+    private readonly IGeminiService _geminiService;
+    private readonly IDocumentReader _documentReader;
 
     public MainViewModel(
         IFileDialogService fileDialogService,
-        IMessageService messageService)
+        IMessageService messageService,
+        IGeminiService geminiService,
+        IDocumentReader documentReader)
     {
         _fileDialogService = fileDialogService;
         _messageService = messageService;
+        _geminiService = geminiService;
+        _documentReader = documentReader;
     }
 
     [ObservableProperty]
@@ -148,19 +153,7 @@ public partial class MainViewModel : ObservableObject
             DocumentText = "Загрузка текста...";
             StatusText = "Чтение документа...";
 
-            string text = await Task.Run(() =>
-            {
-                string extension = Path.GetExtension(path);
-
-                if (extension.Equals(".docx", StringComparison.OrdinalIgnoreCase))
-                    return new MethodologyReader().ReadWordDocument(path);
-
-                if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
-                    return new PdfReaderService().ReadPdfDocument(path);
-
-                throw new NotSupportedException(
-                    $"Формат \"{extension}\" не поддерживается.");
-            });
+            string text = await Task.Run(() => _documentReader.ReadDocument(path));
 
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -194,7 +187,7 @@ public partial class MainViewModel : ObservableObject
             StatusText = "Анализ документа...";
 
             MethodologyAnalysis analysis =
-                await GetGeminiService().AnalyzeMethodologyAsync(DocumentContent);
+                await _geminiService.AnalyzeMethodologyAsync(DocumentContent);
 
             Analysis = analysis;
 
@@ -259,7 +252,7 @@ public partial class MainViewModel : ObservableObject
             StatusText = "Создание плана лабораторной работы...";
 
             LabWorkPlan plan =
-                await GetGeminiService().GenerateLabWorkPlanAsync(Analysis);
+                await _geminiService.GenerateLabWorkPlanAsync(Analysis);
 
             Plan = plan;
             IsPlanConfirmed = false;
@@ -377,17 +370,6 @@ public partial class MainViewModel : ObservableObject
 
         PlanTitle = string.Empty;
         PlanSteps = string.Empty;
-    }
-
-    private GeminiService GetGeminiService()
-    {
-        if (_geminiService is null)
-        {
-            ApiConfig config = new ApiConfigLoader().Load();
-            _geminiService = new GeminiService(config.ApiKey, config.Model);
-        }
-
-        return _geminiService;
     }
 
     // Единая обработка ошибок и состояния занятости.

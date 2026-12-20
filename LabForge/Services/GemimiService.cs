@@ -4,10 +4,11 @@ using LabForge.Models;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Collections.Generic;
+using LabForge.Services.Interfaces;
 
 namespace LabForge.Services
 {
-    public class GeminiService
+    public class GeminiService : IGeminiService
     {
         private readonly Client _client;
         private readonly string _model;

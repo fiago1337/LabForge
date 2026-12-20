@@ -18,6 +18,25 @@ public partial class App : Application
 
         ServiceCollection services = new();
 
+        // Configuration
+        services.AddSingleton<ApiConfigLoader>();
+
+        // Document reading
+        services.AddSingleton<MethodologyReader>();
+        services.AddSingleton<PdfReaderService>();
+        services.AddSingleton<IDocumentReader, DocumentReader>();
+
+        // Gemini
+        services.AddSingleton<IGeminiService>(provider =>
+        {
+            ApiConfig config = provider
+                .GetRequiredService<ApiConfigLoader>()
+                .Load();
+
+            return new GeminiService(config.ApiKey, config.Model);
+        });
+
+        // Dialogs
         services.AddSingleton<DialogService>();
 
         services.AddSingleton<IFileDialogService>(
@@ -26,6 +45,7 @@ public partial class App : Application
         services.AddSingleton<IMessageService>(
             provider => provider.GetRequiredService<DialogService>());
 
+        // Application
         services.AddTransient<MainViewModel>();
         services.AddTransient<MainWindow>();
 
