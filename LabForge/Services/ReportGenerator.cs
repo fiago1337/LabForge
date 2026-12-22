@@ -4,10 +4,11 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using LabForge.Models;
+using LabForge.Services.Interfaces;
 
 namespace LabForge.Services;
 
-public sealed class ReportGenerator
+public sealed class ReportGenerator : IReportGenerator
 {
     public void Generate(
         string filePath,

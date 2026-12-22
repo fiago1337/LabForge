@@ -25,6 +25,7 @@ public partial class App : Application
         services.AddSingleton<MethodologyReader>();
         services.AddSingleton<PdfReaderService>();
         services.AddSingleton<IDocumentReader, DocumentReader>();
+        services.AddSingleton<IReportGenerator, ReportGenerator>();
 
         // Gemini
         services.AddSingleton<IGeminiService>(provider =>

@@ -20,16 +20,20 @@ public partial class MainViewModel : ObservableObject
     private readonly IGeminiService _geminiService;
     private readonly IDocumentReader _documentReader;
 
+    private readonly IReportGenerator _reportGenerator;
+
     public MainViewModel(
         IFileDialogService fileDialogService,
         IMessageService messageService,
         IGeminiService geminiService,
-        IDocumentReader documentReader)
+        IDocumentReader documentReader,
+        IReportGenerator reportGenerator)
     {
         _fileDialogService = fileDialogService;
         _messageService = messageService;
         _geminiService = geminiService;
         _documentReader = documentReader;
+        _reportGenerator = reportGenerator;
     }
 
     [ObservableProperty]
@@ -318,8 +322,7 @@ public partial class MainViewModel : ObservableObject
         {
             await Task.Run(() =>
             {
-                ReportGenerator generator = new();
-                generator.Generate(filePath, Analysis, Plan);
+                _reportGenerator.Generate(filePath, Analysis, Plan);
             });
 
             StatusText = "Отчёт успешно создан.";
