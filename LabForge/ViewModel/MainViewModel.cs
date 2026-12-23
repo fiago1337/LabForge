@@ -40,24 +40,37 @@ public partial class MainViewModel : ObservableObject
     private string _selectedFileText = "Методичка не выбрана";
 
     [ObservableProperty]
+    private int _selectedTabIndex;
+
+    [ObservableProperty]
     private string _statusText = "Ожидание выбора методички";
 
     [ObservableProperty]
     private string _documentText = "Здесь появится содержимое документа.";
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeDocumentCommand))]
     private string _documentContent = string.Empty;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmAnalysisCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GeneratePlanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     private MethodologyAnalysis? _analysis;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmPlanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     private LabWorkPlan? _plan;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GeneratePlanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmPlanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     private bool _isAnalysisConfirmed;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     private bool _isPlanConfirmed;
 
     [ObservableProperty]
@@ -119,8 +132,12 @@ public partial class MainViewModel : ObservableObject
     partial void OnPlanTitleChanged(string value) => InvalidatePlan();
     partial void OnPlanStepsChanged(string value) => InvalidatePlan();
 
-
+    private bool CanConfirmAnalysis() => !IsBusy && Analysis is not null;
+    private bool CanConfirmPlan() => !IsBusy && Plan is not null && IsAnalysisConfirmed;
     private bool CanExecute() => !IsBusy;
+    private bool CanGeneratePlan() => !IsBusy && Analysis is not null && IsAnalysisConfirmed;
+    private bool CanAnalyzeDocument() => !IsBusy && !string.IsNullOrWhiteSpace(DocumentContent);
+    private bool CanGenerateReport() => !IsBusy && Analysis is not null && Plan is not null && IsAnalysisConfirmed && IsPlanConfirmed;
 
     partial void OnIsBusyChanged(bool value)
     {
@@ -174,7 +191,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     // Анализ методички.
-    [RelayCommand(CanExecute = nameof(CanExecute))]
+    [RelayCommand(CanExecute = nameof(CanAnalyzeDocument))]
     private async Task AnalyzeDocumentAsync()
     {
         if (string.IsNullOrWhiteSpace(DocumentContent))
@@ -205,12 +222,13 @@ public partial class MainViewModel : ObservableObject
                 analysis.ReportRequirements);
 
             StatusText = "Анализ завершён. Проверьте результаты.";
+            SelectedTabIndex = 1;
 
         }, "Ошибка при анализе документа.");
     }
 
     // Подтверждение анализа.
-    [RelayCommand(CanExecute = nameof(CanExecute))]
+    [RelayCommand(CanExecute = nameof(CanConfirmAnalysis))]
     private void ConfirmAnalysis()
     {
         if (Analysis is null)
@@ -240,7 +258,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     // Генерация плана.
-    [RelayCommand(CanExecute = nameof(CanExecute))]
+    [RelayCommand(CanExecute = nameof(CanGeneratePlan))]
     private async Task GeneratePlanAsync()
     {
         if (Analysis is null || !IsAnalysisConfirmed)
@@ -264,12 +282,13 @@ public partial class MainViewModel : ObservableObject
             PlanSteps = string.Join(Environment.NewLine, plan.Steps);
 
             StatusText = "План успешно создан. Проверьте его.";
+            SelectedTabIndex = 2;
 
         }, "Ошибка генерации плана.");
     }
 
     // Подтверждение плана.
-    [RelayCommand(CanExecute = nameof(CanExecute))]
+    [RelayCommand(CanExecute = nameof(CanConfirmPlan))]
     private void ConfirmPlan()
     {
         if (Plan is null)
@@ -301,7 +320,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     // Генерация DOCX-отчёта.
-    [RelayCommand(CanExecute = nameof(CanExecute))]
+    [RelayCommand(CanExecute = nameof(CanGenerateReport))]
     private async Task GenerateReportAsync()
     {
         if (Analysis is null || Plan is null ||
@@ -343,6 +362,7 @@ public partial class MainViewModel : ObservableObject
 
     public void ResetUi()
     {
+        SelectedTabIndex = 0;
         DocumentContent = string.Empty;
         ResetAnalysis();
 

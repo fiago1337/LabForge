@@ -57,7 +57,8 @@
                         Command="{Binding GenerateReportCommand}"/>
             </StackPanel>
         </Grid>
-        <TabControl Grid.Row="1" Background="White" BorderBrush="#CBD4E0" Padding="16">
+        <TabControl Grid.Row="1" Background="White" BorderBrush="#CBD4E0" Padding="16"
+                    SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <TabItem Header="1. Методичка">
                 <Grid Margin="4">
                     <Grid.RowDefinitions>
@@ -104,7 +105,8 @@
                     </ScrollViewer>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                         <Button Content="Подтвердить анализ" Command="{Binding ConfirmAnalysisCommand}"/>
-                        <Button Content="Сгенерировать план" Style="{StaticResource PrimaryButton}" Margin="0" Command="{Binding GeneratePlanCommand}"/>
+                        <Button Content="Сгенерировать план" Style="{StaticResource PrimaryButton}" Margin="0"
+                                Command="{Binding GeneratePlanCommand}"/>
                     </StackPanel>
                 </Grid>
             </TabItem>
