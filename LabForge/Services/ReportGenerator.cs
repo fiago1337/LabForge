@@ -178,19 +178,17 @@ public sealed class ReportGenerator : IReportGenerator
         });
 
         // Создаём текстовый фрагмент.
-        RunProperties runProperties = new(
-            new RunFonts
+        RunProperties runProperties = new()
+        {
+            RunFonts = new RunFonts
             {
                 Ascii = "Times New Roman",
                 HighAnsi = "Times New Roman",
                 EastAsia = "Times New Roman"
             },
-            new FontSize { Val = "28" });
-
-        if (bold)
-        {
-            runProperties.Append(new Bold());
-        }
+            Bold = bold ? new Bold() : null,
+            FontSize = new FontSize { Val = "28" }
+        };
 
         Run run = new(
             runProperties,
