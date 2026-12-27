@@ -341,7 +341,7 @@ public partial class MainViewModel : ObservableObject
         {
             await Task.Run(() =>
             {
-                _reportGenerator.Generate(filePath, Analysis, Plan);
+                _reportGenerator.Generate(filePath, Analysis, Plan, DocumentContent);
             });
 
             StatusText = "Отчёт успешно создан.";

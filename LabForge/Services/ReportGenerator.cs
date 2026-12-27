@@ -13,7 +13,8 @@ public sealed class ReportGenerator : IReportGenerator
     public void Generate(
         string filePath,
         MethodologyAnalysis analysis,
-        LabWorkPlan plan)
+        LabWorkPlan plan,
+        string methodologyText)
     {
         // Создаём новый DOCX-файл.
         using WordprocessingDocument document =
@@ -60,6 +61,24 @@ public sealed class ReportGenerator : IReportGenerator
         AddParagraph(body, plan.Title, true, JustificationValues.Left);
 
         AddNumberedList(body, plan.Steps);
+
+        if (!string.IsNullOrWhiteSpace(methodologyText))
+        {
+            body.Append(new Paragraph(new Run(new Break { Type = BreakValues.Page })));
+
+            AddHeading(body, "Приложение. Исходный текст методички");
+
+            string[] lines = methodologyText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            foreach (string line in lines)
+            {
+                AddParagraph(
+                    body,
+                    line.Replace("\t", " | "),
+                    false,
+                    JustificationValues.Both);
+            }
+        }
 
         // Параметры страницы A4 и поля.
         body.Append(new SectionProperties(

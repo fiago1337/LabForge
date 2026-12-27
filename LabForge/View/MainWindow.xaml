@@ -101,6 +101,25 @@
                             <TextBox Text="{Binding Tasks, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="90" Margin="0,0,0,14"/>
                             <TextBlock Text="Требования к отчёту" Style="{StaticResource FieldLabel}"/>
                             <TextBox Text="{Binding ReportRequirements, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="90"/>
+                            <TextBlock Text="Полные разделы методички"
+                                       Style="{StaticResource FieldLabel}"
+                                       Margin="0,14,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Analysis.Sections}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,14">
+                                            <TextBlock Text="{Binding Heading}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#24344B"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,0,0,5"/>
+                                            <TextBlock Text="{Binding Content}"
+                                                       Foreground="#33445C"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">

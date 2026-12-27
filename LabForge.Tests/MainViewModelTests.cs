@@ -161,7 +161,7 @@ internal sealed class FakeDocumentReader : IDocumentReader
 
 internal sealed class FakeReportGenerator : IReportGenerator
 {
-    public void Generate(string filePath,MethodologyAnalysis analysis,LabWorkPlan plan)
+    public void Generate(string filePath,MethodologyAnalysis analysis,LabWorkPlan plan, string methodologyText)
     {
         throw new NotImplementedException();
     }

@@ -12,5 +12,6 @@ namespace LabForge.Models
         public List<string> Requirements { get; set; } = [];
         public List<string> Tasks { get; set; } = [];
         public List<string> ReportRequirements { get; set; } = [];
+        public List<MethodologySection> Sections { get; set; } = [];
     }
 }
