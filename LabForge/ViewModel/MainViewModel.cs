@@ -167,24 +167,22 @@ public partial class MainViewModel : ObservableObject
     {
         await ExecuteBusyAsync(async () =>
         {
-            DocumentContent = string.Empty;
-            ResetAnalysis();
-
-            SelectedFileText = "Выбран файл: " + Path.GetFileName(path);
-            DocumentText = "Загрузка текста...";
             StatusText = "Чтение документа...";
 
             string text = await Task.Run(() => _documentReader.ReadDocument(path));
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                DocumentText = "В документе не найдено текста.";
-                StatusText = "Текст не найден.";
+                StatusText = "В документе не найдено текста.";
                 return;
             }
 
+            ResetAnalysis();
+
+            SelectedFileText = "Выбран файл: " + Path.GetFileName(path);
             DocumentContent = text;
             DocumentText = text;
+
             StatusText = "Документ успешно прочитан.";
 
         }, "Ошибка при чтении документа.");
